@@ -140,7 +140,7 @@ export function renderWizardTab(bundle, state) {
 
   // STEP 2: PROFILE & INITIAL CAPITAL
   if (state.wizStep === 2) {
-    const mk60 = evaluateCoalitionMK60(bundle.parties, state.coalition);
+    const mk60 = evaluateCoalitionMK60(state.coalition, bundle.parties);
     return `
       ${stepperHtml}
       <div class="panel">
@@ -182,10 +182,10 @@ export function renderWizardTab(bundle, state) {
                     )
                     .join('')}
                 </div>
-                <div class="callout ${mk60.canNominate ? 'good' : 'warn'}" style="margin-bottom:12px;">
-                  <strong>Status Tiket Pilwali:</strong> ${mk60.canNominate ? '✓ LOLOS SYARAT PENDAFTARAN' : '✕ BELUM CUKUP'} ·
-                  Total <strong class="mono">${FMT.format(mk60.votes)} suara (${mk60.pct}%)</strong> ·
-                  <strong class="mono">${mk60.seats}/45 kursi DPRD</strong> (${mk60.hasMajority ? 'Mayoritas Parlemen!' : 'Koalisi Minoritas — perlu negosiasi Banggar'})
+                <div class="callout ${mk60.eligible ? 'good' : 'warn'}" style="margin-bottom:12px;">
+                  <strong>Status Tiket Pilwali:</strong> ${mk60.eligible ? '✓ LOLOS SYARAT PENDAFTARAN' : '✕ BELUM CUKUP'} ·
+                  Total <strong class="mono">${FMT.format(mk60.votes)} suara (${mk60.votePct}%)</strong> ·
+                  <strong class="mono">${mk60.seats}/45 kursi DPRD</strong> (${mk60.gov})
                 </div>
                 <div class="slider-row" style="margin-bottom:0;">
                   <div class="slider-meta">
@@ -310,18 +310,24 @@ export function renderWizardTab(bundle, state) {
   // STEP 4: COMPREHENSIVE MULTI-FRAMEWORK GAME THEORY REPORT (POST-SUBMIT!)
   // =========================================================================
   const derived = derivePlatformFromAssessment(bundle, state);
-  const spatial = simulateSpatialPolicy(bundle.districts, state.platform, derived.effectiveAwareness, {
-    spatialBeta: state.spatialBeta,
-    incumbentGapIntensity: state.incGap * derived.stance.inc_gap_mult,
-    awarenessBeta: state.awarenessBeta,
-    issueWeightMults: state.issueMults,
-  });
+  const spatial = simulateSpatialPolicy(
+    bundle.districts,
+    state.platform,
+    derived.effectiveAwareness,
+    state.incGap * derived.stance.inc_gap_mult,
+    {
+      spatialBeta: state.spatialBeta,
+      awarenessBeta: state.awarenessBeta,
+      issueMults: state.issueMults,
+    }
+  );
   const blotto = solveColonelBlotto(bundle.districts, state.blotto, state.oppStrat, {
     contestExponent: state.contestExponent,
     swingGolputRatio: state.swingGolputRatio,
     incumbentFloor: state.incumbentFloor,
   });
-  const mk60 = evaluateCoalitionMK60(bundle.parties, state.coalition);
+  const blottoOppById = Object.fromEntries(blotto.rows.map((r) => [r.id, r.oppBudget]));
+  const mk60 = evaluateCoalitionMK60(state.coalition, bundle.parties);
 
   // Pileg computation for Caleg / Timses Caleg roles
   const dist = bundle.districts.find((d) => d.id === state.dapilId) || bundle.districts[4];
@@ -342,19 +348,19 @@ export function renderWizardTab(bundle, state) {
   const intra = analyzeIntraparty(simVotes[state.pilegParty] || 0, simAlloc.seats[state.pilegParty] || 0, state.pilegPersonalVotes, teammates);
 
   const blottoSum = Object.values(state.blotto).reduce((s, v) => s + v, 0);
-  const winsMain = isPilegRole ? intra.wins : spatial.challengerPct >= 50;
+  const winsMain = isPilegRole ? intra.wins : spatial.sharePct >= 50;
 
   // Role-specific 90-day tactical playbook
   const actionPlan =
     roleObj.id === 'cawali'
       ? [
-          `Amankan tiket koalisi MK 60/2024 (${mk60.canNominate ? 'sudah lolos ' + mk60.pct + '%' : 'URGENT: tambah partai agar ≥7,5%'}) sebelum deklarasi terbuka.`,
+          `Amankan tiket koalisi MK 60/2024 (${mk60.eligible ? 'sudah lolos ' + mk60.votePct + '%' : 'URGENT: tambah partai agar ≥7,5%'}) sebelum deklarasi terbuka.`,
           `Tampil langsung di forum kampus UB/UM/UIN (Lowokwaru) & dialog pedagang Pasar Besar untuk menutup celah awareness (${derived.effectiveAwareness}%).`,
           `Fokuskan skrip debat pada Program Unggulan "${derived.flagship.label}" dengan bukti sumber dana APBD (efisiensi belanja pegawai 43–49% + digitalisasi pajak kurang Rp 167 M).`,
         ]
       : roleObj.id === 'timses_kada'
       ? [
-          `Terapkan alokasi logistik Nash Equilibrium (Lowokwaru ${blotto.nashBest.lowokwaru}%, Blimbing ${blotto.nashBest.blimbing}%, Kedungkandang ${blotto.nashBest.kedungkandang}%) untuk mengamankan +${FMT.format(blotto.nashBestGain)} suara ayunan.`,
+          `Terapkan alokasi logistik Nash Equilibrium (Lowokwaru ${blotto.nashBest.lowokwaru}%, Blimbing ${blotto.nashBest.blimbing}%, Kedungkandang ${blotto.nashBest.kedungkandang}%) untuk menutup gap +${FMT.format(blotto.efficiencyGap)} suara (target share ${blotto.nashSharePct}%).`,
           `Aktifkan Radar Anti-Buzzer (Tab 4) & kerahkan konten video lapangan 45 detik di TikTok/IG (banjir Purwodadi/Suhat & cek harga Pasar Blimbing) untuk mengonversi Golput 35,36%.`,
           `Unggah database relawan RW/RT/TPS via CSV di Tab 1 (dilindungi UU PDP Guard) agar seluruh 4.294 RT terpantau saksi terverifikasi.`,
         ]
@@ -397,9 +403,9 @@ export function renderWizardTab(bundle, state) {
         <div style="background:rgba(255,255,255,0.08);padding:10px 12px;border-radius:8px;">
           <div style="font-size:10.5px;text-transform:uppercase;color:#94a3b8;">${isPilegRole ? `Proyeksi Kursi ${dist.dapil}` : 'Proyeksi Elektabilitas'}</div>
           <div class="mono" style="font-size:22px;font-weight:700;color:${winsMain ? '#2dd4bf' : '#fbbf24'};">
-            ${isPilegRole ? `${intra.wins ? 'LOLOS' : 'TERANCAM'} (#${intra.rank})` : `${spatial.challengerPct}%`}
+            ${isPilegRole ? `${intra.wins ? 'LOLOS' : 'TERANCAM'} (#${intra.rank})` : `${spatial.sharePct}%`}
           </div>
-          <div style="font-size:11px;color:#cbd5e1;">${isPilegRole ? `${state.pilegParty}: ${simAlloc.seats[state.pilegParty] || 0} kursi` : `${FMT.format(spatial.totalChallenger)} suara`}</div>
+          <div style="font-size:11px;color:#cbd5e1;">${isPilegRole ? `${state.pilegParty}: ${simAlloc.seats[state.pilegParty] || 0} kursi` : `${FMT.format(spatial.totCand)} suara`}</div>
         </div>
         <div style="background:rgba(255,255,255,0.08);padding:10px 12px;border-radius:8px;">
           <div style="font-size:10.5px;text-transform:uppercase;color:#94a3b8;">Signaling Credibility</div>
@@ -412,9 +418,9 @@ export function renderWizardTab(bundle, state) {
           <div style="font-size:11px;color:#cbd5e1;">${(derived.fiscalRatio * 100).toFixed(0)}% dari Belanja Modal 2025 (Rp 224M)</div>
         </div>
         <div style="background:rgba(255,255,255,0.08);padding:10px 12px;border-radius:8px;">
-          <div style="font-size:10.5px;text-transform:uppercase;color:#94a3b8;">Gain Colonel Blotto / Golput</div>
-          <div class="mono" style="font-size:22px;font-weight:700;color:#fbbf24;">+${FMT.format(isPilegRole ? state.pilegPersonalVotes : spatial.totalGolputMobilized)}</div>
-          <div style="font-size:11px;color:#cbd5e1;">${isPilegRole ? 'Target suara personal caleg' : 'Konversi blok Golput 35,36%'}</div>
+          <div style="font-size:10.5px;text-transform:uppercase;color:#94a3b8;">${isPilegRole ? 'Target Suara Personal' : 'Konversi Blok Golput'}</div>
+          <div class="mono" style="font-size:22px;font-weight:700;color:#fbbf24;">+${FMT.format(isPilegRole ? state.pilegPersonalVotes : spatial.golputMobilized)}</div>
+          <div style="font-size:11px;color:#cbd5e1;">${isPilegRole ? 'Target suara personal caleg' : `Turnout naik → ${spatial.turnoutPct}%`}</div>
         </div>
       </div>
 
@@ -422,7 +428,7 @@ export function renderWizardTab(bundle, state) {
         state.showShareCard
           ? `<div style="margin-top:12px;padding:12px 14px;background:rgba(15,23,42,0.55);border:1px dashed rgba(125,211,252,0.5);border-radius:8px;font-size:12px;">
               <strong>📲 Kartu Ringkas Siap Bagikan (Threads / X / IG Story):</strong><br />
-              “Saya baru mencoba <strong>PoliStrat Game Theory Simulator — Kota Malang</strong> sebagai <em>${roleObj.label} (${derived.persona.label})</em>! Arketipe: <strong>${derived.archetype}</strong> · Proyeksi: <strong>${isPilegRole ? `${intra.status} di ${dist.dapil}` : `${spatial.challengerPct}%`}</strong> · Signaling Credibility: <strong>${derived.signalingScore}/100</strong> · Beban Janji: <strong>Rp ${derived.totalCostBn} M</strong>. Coba uji strategimu di https://byw4444.github.io/polistrat-malang/”
+              “Saya baru mencoba <strong>PoliStrat Game Theory Simulator — Kota Malang</strong> sebagai <em>${roleObj.label} (${derived.persona.label})</em>! Arketipe: <strong>${derived.archetype}</strong> · Proyeksi: <strong>${isPilegRole ? `${intra.status} di ${dist.dapil}` : `${spatial.sharePct}%`}</strong> · Signaling Credibility: <strong>${derived.signalingScore}/100</strong> · Beban Janji: <strong>Rp ${derived.totalCostBn} M</strong>. Coba uji strategimu di https://byw4444.github.io/polistrat-malang/”
             </div>`
           : ''
       }
@@ -464,7 +470,7 @@ export function renderWizardTab(bundle, state) {
             <h2 class="panel-title">Framework 2 — Downsian Spatial &amp; Fiorina Retrospective Voting</h2>
             <p class="panel-desc">Anthony Downs (1957) + Morris Fiorina (1981): jarak platform janji Anda terhadap <em>median voter</em> 5 kecamatan + hukuman atas 298 titik banjir &amp; APBD 8,54%.</p>
           </div>
-          <span class="badge ${spatial.challengerPct >= 50 ? 'badge-emerald' : 'badge-amber'} mono">${spatial.challengerPct}% (${FMT.format(spatial.totalChallenger)})</span>
+          <span class="badge ${spatial.sharePct >= 50 ? 'badge-emerald' : 'badge-amber'} mono">${spatial.sharePct}% (${FMT.format(spatial.totCand)})</span>
         </div>
 
         <div class="kpi-label" style="margin-bottom:6px;">Tune Intensitas Platform Anda (Diisi Otomatis dari Asesmen Tahap 3)</div>
@@ -505,7 +511,7 @@ export function renderWizardTab(bundle, state) {
         <div class="callout good" style="margin-bottom:12px;">
           <strong>Live Diagnostic Bobot Downsian &amp; Fiorina:</strong>
           <ul style="margin:5px 0 0 16px;padding:0;font-size:12px;">
-            ${spatial.weightNotes.map((n) => `<li style="margin-bottom:3px;">${n}</li>`).join('')}
+            ${spatial.explanations.map((n) => `<li style="margin-bottom:3px;">${n}</li>`).join('')}
           </ul>
         </div>
 
@@ -513,13 +519,13 @@ export function renderWizardTab(bundle, state) {
           <table>
             <thead><tr><th>Kecamatan</th><th>Resonansi</th><th>Suara Anda</th><th>Share</th><th>Golput Aktif</th></tr></thead>
             <tbody>
-              ${spatial.byDistrict
+              ${spatial.rows
                 .map(
                   (d) => `<tr>
                   <td><strong>${d.name}</strong></td>
                   <td class="mono">${d.resonancePct}%</td>
-                  <td class="mono">${FMT.format(d.challengerVotes)}</td>
-                  <td class="mono ${d.challengerPct >= 50 ? 'text-emerald' : 'text-crimson'}"><strong>${d.challengerPct}%</strong></td>
+                  <td class="mono">${FMT.format(d.candVotes)}</td>
+                  <td class="mono ${d.candSharePct >= 50 ? 'text-emerald' : 'text-crimson'}"><strong>${d.candSharePct}%</strong></td>
                   <td class="mono">+${FMT.format(d.golputMobilized)}</td>
                 </tr>`
                 )
@@ -537,9 +543,8 @@ export function renderWizardTab(bundle, state) {
           </div>
           <select id="oppStratSelect" aria-label="Strategi Lawan">
             <option value="incumbent_defense" ${state.oppStrat === 'incumbent_defense' ? 'selected' : ''}>Lawan: Pertahanan Petahana</option>
-            <option value="uniform" ${state.oppStrat === 'uniform' ? 'selected' : ''}>Lawan: Merata 20%</option>
             <option value="dpt_proportional" ${state.oppStrat === 'dpt_proportional' ? 'selected' : ''}>Lawan: Proporsional DPT</option>
-            <option value="lowokwaru_blitz" ${state.oppStrat === 'lowokwaru_blitz' ? 'selected' : ''}>Lawan: Blitz Lowokwaru</option>
+            <option value="swing_blitz" ${state.oppStrat === 'swing_blitz' ? 'selected' : ''}>Lawan: Blitz Battleground (Swing)</option>
           </select>
         </div>
 
@@ -548,7 +553,7 @@ export function renderWizardTab(bundle, state) {
             (d) => `<div class="slider-row">
               <div class="slider-meta">
                 <label for="bl_${d.id}">Alokasi ${d.name} <span style="color:var(--ink-muted);font-weight:400;">(Swing ${d.swing_index})</span></label>
-                <span class="mono">Anda ${state.blotto[d.id]}% · Lawan ${blotto.oppAlloc[d.id]}% · <strong class="text-emerald">Nash ${blotto.nashBest[d.id]}%</strong></span>
+                <span class="mono">Anda ${state.blotto[d.id]}% · Lawan ${blottoOppById[d.id]}% · <strong class="text-emerald">Nash ${blotto.nashBest[d.id]}%</strong></span>
               </div>
               <input type="range" id="bl_${d.id}" data-blotto="${d.id}" min="0" max="60" value="${state.blotto[d.id]}" />
             </div>`
@@ -557,7 +562,7 @@ export function renderWizardTab(bundle, state) {
 
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 12px;">
           <span class="badge ${blottoSum === 100 ? 'badge-emerald' : 'badge-amber'} mono">Total Alokasi: ${blottoSum}%</span>
-          <button type="button" class="btn btn-primary" id="applyNashBtn">Terapkan Nash Best Response (+${FMT.format(blotto.nashBestGain)})</button>
+          <button type="button" class="btn btn-primary" id="applyNashBtn">Terapkan Nash Best Response (${blotto.nashSharePct}%)</button>
         </div>
 
         <div style="margin-bottom:12px;padding:10px 12px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:8px;">
@@ -570,7 +575,7 @@ export function renderWizardTab(bundle, state) {
             <input type="range" id="bl_r" min="0.35" max="1.40" step="0.05" value="${state.contestExponent}" />
           </div>
           <div class="slider-row">
-            <div class="slider-meta"><label for="bl_sg">Bobot Swing vs Golput (default 0.50)</label><span class="mono">${Math.round(state.swingGolputRatio * 100)}% Swing</span></div>
+            <div class="slider-meta"><label for="bl_sg">Fokus Aktivasi Golput vs Swing (default 50%)</label><span class="mono">${Math.round(state.swingGolputRatio * 100)}% Golput</span></div>
             <input type="range" id="bl_sg" min="0.15" max="0.85" step="0.05" value="${state.swingGolputRatio}" />
           </div>
           <div class="slider-row" style="margin-bottom:0;">
@@ -579,10 +584,10 @@ export function renderWizardTab(bundle, state) {
           </div>
         </div>
 
-        <div class="callout ${blotto.efficiencyPct >= 95 ? 'good' : 'warn'}" style="margin-bottom:10px;">
-          <strong>Efisiensi Alokasi Anda: ${blotto.efficiencyPct}%</strong> (+${FMT.format(blotto.userTotalGain)} suara vs Nash Optimal +${FMT.format(blotto.nashBestGain)}).
+        <div class="callout ${blotto.efficiencyGap <= 1500 ? 'good' : 'warn'}" style="margin-bottom:10px;">
+          <strong>Hasil Blotto Anda: ${blotto.mySharePct}% (${FMT.format(blotto.myTot)} suara)</strong> · Nash Optimal: <strong>${blotto.nashSharePct}%</strong> (potensi perbaikan +${FMT.format(blotto.efficiencyGap)} suara).
           <ul style="margin:5px 0 0 16px;padding:0;font-size:12px;">
-            ${blotto.weightNotes.map((n) => `<li style="margin-bottom:3px;">${n}</li>`).join('')}
+            ${blotto.explanations.map((n) => `<li style="margin-bottom:3px;">${n}</li>`).join('')}
           </ul>
         </div>
       </div>
@@ -597,7 +602,7 @@ export function renderWizardTab(bundle, state) {
                 <h2 class="panel-title">Framework 4 — Cooperative Game Theory: Shapley-Shubik, Banzhaf &amp; MK No. 60/2024</h2>
                 <p class="panel-desc">Lloyd Shapley &amp; Martin Shubik (1954): mengukur kekuatan tawar riil (pivotal power) tiap partai di DPRD Kota Malang (45 kursi, mayoritas = 23 kursi).</p>
               </div>
-              <span class="badge ${mk60.canNominate ? 'badge-emerald' : 'badge-crimson'}">${mk60.canNominate ? 'LOLOS MK 60/2024' : 'BELUM LOLOS 7,5%'}</span>
+              <span class="badge ${mk60.eligible ? 'badge-emerald' : 'badge-crimson'}">${mk60.eligible ? 'LOLOS MK 60/2024 (' + mk60.votePct + '%)' : 'BELUM LOLOS 7,5%'}</span>
             </div>
 
             <div class="party-grid" style="margin-bottom:12px;">
@@ -623,7 +628,7 @@ export function renderWizardTab(bundle, state) {
                         <td class="mono"><strong>${cp.seats}</strong></td>
                         <td class="mono"><strong>${cp.shapley_shubik_pct}%</strong></td>
                         <td class="mono">${cp.banzhaf_pct}%</td>
-                        <td class="mono ${cp.bargaining_premium_pct >= 0 ? 'text-emerald' : 'text-crimson'}">${cp.bargaining_premium_pct >= 0 ? '+' : ''}${cp.bargaining_premium_pct}%</td>
+                        <td class="mono ${cp.bargaining_premium >= 0 ? 'text-emerald' : 'text-crimson'}">${cp.bargaining_premium >= 0 ? '+' : ''}${cp.bargaining_premium}%</td>
                         <td><span class="badge ${pInfo.can_solo_mk60 ? 'badge-emerald' : 'badge-navy'}">${pInfo.can_solo_mk60 ? 'Ya (≥7,5%)' : 'Wajib Koalisi'}</span></td>
                       </tr>`;
                     })
