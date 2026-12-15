@@ -347,7 +347,7 @@
           <button type="button" class="btn btn-primary" data-wiz-next="2" style="padding:10px 18px;font-size:13px;">Lanjut ke Tahap 2: Profil &amp; Modal Awal →</button>
         </div>
       </div>
-    `;if(o.wizStep===2){let t=r(e.parties,o.coalition);return`
+    `;if(o.wizStep===2){let t=r(o.coalition,e.parties);return`
       ${d}
       <div class="panel">
         <div class="panel-head">
@@ -398,10 +398,10 @@
                       <span class="dot" style="background:${e.color};"></span>${e.party} (${e.seats}k · ${e.pct}%)
                     </button>`).join(``)}
                 </div>
-                <div class="callout ${t.canNominate?`good`:`warn`}" style="margin-bottom:12px;">
-                  <strong>Status Tiket Pilwali:</strong> ${t.canNominate?`✓ LOLOS SYARAT PENDAFTARAN`:`✕ BELUM CUKUP`} ·
-                  Total <strong class="mono">${S.format(t.votes)} suara (${t.pct}%)</strong> ·
-                  <strong class="mono">${t.seats}/45 kursi DPRD</strong> (${t.hasMajority?`Mayoritas Parlemen!`:`Koalisi Minoritas — perlu negosiasi Banggar`})
+                <div class="callout ${t.eligible?`good`:`warn`}" style="margin-bottom:12px;">
+                  <strong>Status Tiket Pilwali:</strong> ${t.eligible?`✓ LOLOS SYARAT PENDAFTARAN`:`✕ BELUM CUKUP`} ·
+                  Total <strong class="mono">${S.format(t.votes)} suara (${t.votePct}%)</strong> ·
+                  <strong class="mono">${t.seats}/45 kursi DPRD</strong> (${t.gov})
                 </div>
                 <div class="slider-row" style="margin-bottom:0;">
                   <div class="slider-meta">
@@ -473,7 +473,7 @@
           <button type="button" class="btn btn-primary" id="submitWizardBtn" style="padding:11px 22px;font-size:13.5px;">🚀 Submit Asesmen &amp; Jalankan Analisis Game Theory →</button>
         </div>
       </div>
-    `}let f=C(e,o),p=a(e.districts,o.platform,f.effectiveAwareness,{spatialBeta:o.spatialBeta,incumbentGapIntensity:o.incGap*f.stance.inc_gap_mult,awarenessBeta:o.awarenessBeta,issueWeightMults:o.issueMults}),m=i(e.districts,o.blotto,o.oppStrat,{contestExponent:o.contestExponent,swingGolputRatio:o.swingGolputRatio,incumbentFloor:o.incumbentFloor}),h=r(e.parties,o.coalition),g=e.districts.find(e=>e.id===o.dapilId)||e.districts[4],_={};for(let[e,t]of Object.entries(g.pileg_votes_2024))_[e]=Math.round(t*o.pilegTurnoutScale);let v={..._};v[o.pilegParty]=Math.max(0,(v[o.pilegParty]||0)+o.pilegVoteDelta+Math.round((o.pilegCoattail-.6)*o.pilegPersonalVotes));let y=t(g.pileg_votes_2024,g.seats_dprd),b=t(v,g.seats_dprd),x=g.top_dprd_incumbents.filter(e=>e.party===o.pilegParty).map(e=>Math.round(e.votes*o.pilegRivalStrength)),w=n(v[o.pilegParty]||0,b.seats[o.pilegParty]||0,o.pilegPersonalVotes,x),T=Object.values(o.blotto).reduce((e,t)=>e+t,0),E=l?w.wins:p.challengerPct>=50,D=c.id===`cawali`?[`Amankan tiket koalisi MK 60/2024 (${h.canNominate?`sudah lolos `+h.pct+`%`:`URGENT: tambah partai agar ≥7,5%`}) sebelum deklarasi terbuka.`,`Tampil langsung di forum kampus UB/UM/UIN (Lowokwaru) & dialog pedagang Pasar Besar untuk menutup celah awareness (${f.effectiveAwareness}%).`,`Fokuskan skrip debat pada Program Unggulan "${f.flagship.label}" dengan bukti sumber dana APBD (efisiensi belanja pegawai 43–49% + digitalisasi pajak kurang Rp 167 M).`]:c.id===`timses_kada`?[`Terapkan alokasi logistik Nash Equilibrium (Lowokwaru ${m.nashBest.lowokwaru}%, Blimbing ${m.nashBest.blimbing}%, Kedungkandang ${m.nashBest.kedungkandang}%) untuk mengamankan +${S.format(m.nashBestGain)} suara ayunan.`,`Aktifkan Radar Anti-Buzzer (Tab 4) & kerahkan konten video lapangan 45 detik di TikTok/IG (banjir Purwodadi/Suhat & cek harga Pasar Blimbing) untuk mengonversi Golput 35,36%.`,`Unggah database relawan RW/RT/TPS via CSV di Tab 1 (dilindungi UU PDP Guard) agar seluruh 4.294 RT terpantau saksi terverifikasi.`]:c.id===`caleg`?[`Kunci suara personal minimal ${S.format(Math.max(o.pilegPersonalVotes,(x[0]||3500)+300))} di ${g.dapil} (${g.name}) agar aman di peringkat #1–#${b.seats[o.pilegParty]||1} internal ${o.pilegParty}.`,`Hindari bentrok TPS dengan petahana separtai (${g.top_dprd_incumbents.filter(e=>e.party===o.pilegParty).map(e=>e.name).join(`, `)||`rival internal`}) — pilih 3–4 kelurahan target eksklusif di Tab 1.`,`Bawa isu lokal paling tajam di ${g.name} (${g.key_issues[0]}) dalam pertemuan RT/RW dan Facebook Grup Warga.`]:[`Hitung ketat Cutoff Kursi #${g.seats_dprd} ${g.dapil} (${S.format(Math.round(b.cutoff))} quotient) & kawal suara partai ${o.pilegParty} (+${S.format(b.marginalToGain[o.pilegParty]||0)} suara untuk kursi tambahan).`,`Rekrut koordinator saksi per RW/RT di kelurahan ber-DPT besar ${g.name} dan monitor sentimen hyperlocal @infomalang / grup Facebook lokal.`,`Latih caleg menggunakan 6 tema debat riil di Tab 6 agar unggul di forum warga & media lokal.`];return`
+    `}let f=C(e,o),p=a(e.districts,o.platform,f.effectiveAwareness,o.incGap*f.stance.inc_gap_mult,{spatialBeta:o.spatialBeta,awarenessBeta:o.awarenessBeta,issueMults:o.issueMults}),m=i(e.districts,o.blotto,o.oppStrat,{contestExponent:o.contestExponent,swingGolputRatio:o.swingGolputRatio,incumbentFloor:o.incumbentFloor}),h=Object.fromEntries(m.rows.map(e=>[e.id,e.oppBudget])),g=r(o.coalition,e.parties),_=e.districts.find(e=>e.id===o.dapilId)||e.districts[4],v={};for(let[e,t]of Object.entries(_.pileg_votes_2024))v[e]=Math.round(t*o.pilegTurnoutScale);let y={...v};y[o.pilegParty]=Math.max(0,(y[o.pilegParty]||0)+o.pilegVoteDelta+Math.round((o.pilegCoattail-.6)*o.pilegPersonalVotes));let b=t(_.pileg_votes_2024,_.seats_dprd),x=t(y,_.seats_dprd),w=_.top_dprd_incumbents.filter(e=>e.party===o.pilegParty).map(e=>Math.round(e.votes*o.pilegRivalStrength)),T=n(y[o.pilegParty]||0,x.seats[o.pilegParty]||0,o.pilegPersonalVotes,w),E=Object.values(o.blotto).reduce((e,t)=>e+t,0),D=l?T.wins:p.sharePct>=50,O=c.id===`cawali`?[`Amankan tiket koalisi MK 60/2024 (${g.eligible?`sudah lolos `+g.votePct+`%`:`URGENT: tambah partai agar ≥7,5%`}) sebelum deklarasi terbuka.`,`Tampil langsung di forum kampus UB/UM/UIN (Lowokwaru) & dialog pedagang Pasar Besar untuk menutup celah awareness (${f.effectiveAwareness}%).`,`Fokuskan skrip debat pada Program Unggulan "${f.flagship.label}" dengan bukti sumber dana APBD (efisiensi belanja pegawai 43–49% + digitalisasi pajak kurang Rp 167 M).`]:c.id===`timses_kada`?[`Terapkan alokasi logistik Nash Equilibrium (Lowokwaru ${m.nashBest.lowokwaru}%, Blimbing ${m.nashBest.blimbing}%, Kedungkandang ${m.nashBest.kedungkandang}%) untuk menutup gap +${S.format(m.efficiencyGap)} suara (target share ${m.nashSharePct}%).`,`Aktifkan Radar Anti-Buzzer (Tab 4) & kerahkan konten video lapangan 45 detik di TikTok/IG (banjir Purwodadi/Suhat & cek harga Pasar Blimbing) untuk mengonversi Golput 35,36%.`,`Unggah database relawan RW/RT/TPS via CSV di Tab 1 (dilindungi UU PDP Guard) agar seluruh 4.294 RT terpantau saksi terverifikasi.`]:c.id===`caleg`?[`Kunci suara personal minimal ${S.format(Math.max(o.pilegPersonalVotes,(w[0]||3500)+300))} di ${_.dapil} (${_.name}) agar aman di peringkat #1–#${x.seats[o.pilegParty]||1} internal ${o.pilegParty}.`,`Hindari bentrok TPS dengan petahana separtai (${_.top_dprd_incumbents.filter(e=>e.party===o.pilegParty).map(e=>e.name).join(`, `)||`rival internal`}) — pilih 3–4 kelurahan target eksklusif di Tab 1.`,`Bawa isu lokal paling tajam di ${_.name} (${_.key_issues[0]}) dalam pertemuan RT/RW dan Facebook Grup Warga.`]:[`Hitung ketat Cutoff Kursi #${_.seats_dprd} ${_.dapil} (${S.format(Math.round(x.cutoff))} quotient) & kawal suara partai ${o.pilegParty} (+${S.format(x.marginalToGain[o.pilegParty]||0)} suara untuk kursi tambahan).`,`Rekrut koordinator saksi per RW/RT di kelurahan ber-DPT besar ${_.name} dan monitor sentimen hyperlocal @infomalang / grup Facebook lokal.`,`Latih caleg menggunakan 6 tema debat riil di Tab 6 agar unggul di forum warga & media lokal.`];return`
     ${d}
 
     <!-- EXECUTIVE VERDICT HERO -->
@@ -498,11 +498,11 @@
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-top:14px;">
         <div style="background:rgba(255,255,255,0.08);padding:10px 12px;border-radius:8px;">
-          <div style="font-size:10.5px;text-transform:uppercase;color:#94a3b8;">${l?`Proyeksi Kursi ${g.dapil}`:`Proyeksi Elektabilitas`}</div>
-          <div class="mono" style="font-size:22px;font-weight:700;color:${E?`#2dd4bf`:`#fbbf24`};">
-            ${l?`${w.wins?`LOLOS`:`TERANCAM`} (#${w.rank})`:`${p.challengerPct}%`}
+          <div style="font-size:10.5px;text-transform:uppercase;color:#94a3b8;">${l?`Proyeksi Kursi ${_.dapil}`:`Proyeksi Elektabilitas`}</div>
+          <div class="mono" style="font-size:22px;font-weight:700;color:${D?`#2dd4bf`:`#fbbf24`};">
+            ${l?`${T.wins?`LOLOS`:`TERANCAM`} (#${T.rank})`:`${p.sharePct}%`}
           </div>
-          <div style="font-size:11px;color:#cbd5e1;">${l?`${o.pilegParty}: ${b.seats[o.pilegParty]||0} kursi`:`${S.format(p.totalChallenger)} suara`}</div>
+          <div style="font-size:11px;color:#cbd5e1;">${l?`${o.pilegParty}: ${x.seats[o.pilegParty]||0} kursi`:`${S.format(p.totCand)} suara`}</div>
         </div>
         <div style="background:rgba(255,255,255,0.08);padding:10px 12px;border-radius:8px;">
           <div style="font-size:10.5px;text-transform:uppercase;color:#94a3b8;">Signaling Credibility</div>
@@ -515,15 +515,15 @@
           <div style="font-size:11px;color:#cbd5e1;">${(f.fiscalRatio*100).toFixed(0)}% dari Belanja Modal 2025 (Rp 224M)</div>
         </div>
         <div style="background:rgba(255,255,255,0.08);padding:10px 12px;border-radius:8px;">
-          <div style="font-size:10.5px;text-transform:uppercase;color:#94a3b8;">Gain Colonel Blotto / Golput</div>
-          <div class="mono" style="font-size:22px;font-weight:700;color:#fbbf24;">+${S.format(l?o.pilegPersonalVotes:p.totalGolputMobilized)}</div>
-          <div style="font-size:11px;color:#cbd5e1;">${l?`Target suara personal caleg`:`Konversi blok Golput 35,36%`}</div>
+          <div style="font-size:10.5px;text-transform:uppercase;color:#94a3b8;">${l?`Target Suara Personal`:`Konversi Blok Golput`}</div>
+          <div class="mono" style="font-size:22px;font-weight:700;color:#fbbf24;">+${S.format(l?o.pilegPersonalVotes:p.golputMobilized)}</div>
+          <div style="font-size:11px;color:#cbd5e1;">${l?`Target suara personal caleg`:`Turnout naik → ${p.turnoutPct}%`}</div>
         </div>
       </div>
 
       ${o.showShareCard?`<div style="margin-top:12px;padding:12px 14px;background:rgba(15,23,42,0.55);border:1px dashed rgba(125,211,252,0.5);border-radius:8px;font-size:12px;">
               <strong>📲 Kartu Ringkas Siap Bagikan (Threads / X / IG Story):</strong><br />
-              “Saya baru mencoba <strong>PoliStrat Game Theory Simulator — Kota Malang</strong> sebagai <em>${c.label} (${f.persona.label})</em>! Arketipe: <strong>${f.archetype}</strong> · Proyeksi: <strong>${l?`${w.status} di ${g.dapil}`:`${p.challengerPct}%`}</strong> · Signaling Credibility: <strong>${f.signalingScore}/100</strong> · Beban Janji: <strong>Rp ${f.totalCostBn} M</strong>. Coba uji strategimu di https://byw4444.github.io/polistrat-malang/”
+              “Saya baru mencoba <strong>PoliStrat Game Theory Simulator — Kota Malang</strong> sebagai <em>${c.label} (${f.persona.label})</em>! Arketipe: <strong>${f.archetype}</strong> · Proyeksi: <strong>${l?`${T.status} di ${_.dapil}`:`${p.sharePct}%`}</strong> · Signaling Credibility: <strong>${f.signalingScore}/100</strong> · Beban Janji: <strong>Rp ${f.totalCostBn} M</strong>. Coba uji strategimu di https://byw4444.github.io/polistrat-malang/”
             </div>`:``}
     </div>
 
@@ -545,7 +545,7 @@
         <div class="kpi-card">
           <div class="kpi-label" style="margin-bottom:6px;">Rekomendasi Aksi 90 Hari Khusus Role: ${c.label}</div>
           <ol style="margin:0 0 0 16px;padding:0;font-size:12.5px;">
-            ${D.map(e=>`<li style="margin-bottom:5px;">${e}</li>`).join(``)}
+            ${O.map(e=>`<li style="margin-bottom:5px;">${e}</li>`).join(``)}
           </ol>
         </div>
       </div>
@@ -559,7 +559,7 @@
             <h2 class="panel-title">Framework 2 — Downsian Spatial &amp; Fiorina Retrospective Voting</h2>
             <p class="panel-desc">Anthony Downs (1957) + Morris Fiorina (1981): jarak platform janji Anda terhadap <em>median voter</em> 5 kecamatan + hukuman atas 298 titik banjir &amp; APBD 8,54%.</p>
           </div>
-          <span class="badge ${p.challengerPct>=50?`badge-emerald`:`badge-amber`} mono">${p.challengerPct}% (${S.format(p.totalChallenger)})</span>
+          <span class="badge ${p.sharePct>=50?`badge-emerald`:`badge-amber`} mono">${p.sharePct}% (${S.format(p.totCand)})</span>
         </div>
 
         <div class="kpi-label" style="margin-bottom:6px;">Tune Intensitas Platform Anda (Diisi Otomatis dari Asesmen Tahap 3)</div>
@@ -590,7 +590,7 @@
         <div class="callout good" style="margin-bottom:12px;">
           <strong>Live Diagnostic Bobot Downsian &amp; Fiorina:</strong>
           <ul style="margin:5px 0 0 16px;padding:0;font-size:12px;">
-            ${p.weightNotes.map(e=>`<li style="margin-bottom:3px;">${e}</li>`).join(``)}
+            ${p.explanations.map(e=>`<li style="margin-bottom:3px;">${e}</li>`).join(``)}
           </ul>
         </div>
 
@@ -598,11 +598,11 @@
           <table>
             <thead><tr><th>Kecamatan</th><th>Resonansi</th><th>Suara Anda</th><th>Share</th><th>Golput Aktif</th></tr></thead>
             <tbody>
-              ${p.byDistrict.map(e=>`<tr>
+              ${p.rows.map(e=>`<tr>
                   <td><strong>${e.name}</strong></td>
                   <td class="mono">${e.resonancePct}%</td>
-                  <td class="mono">${S.format(e.challengerVotes)}</td>
-                  <td class="mono ${e.challengerPct>=50?`text-emerald`:`text-crimson`}"><strong>${e.challengerPct}%</strong></td>
+                  <td class="mono">${S.format(e.candVotes)}</td>
+                  <td class="mono ${e.candSharePct>=50?`text-emerald`:`text-crimson`}"><strong>${e.candSharePct}%</strong></td>
                   <td class="mono">+${S.format(e.golputMobilized)}</td>
                 </tr>`).join(``)}
             </tbody>
@@ -618,23 +618,22 @@
           </div>
           <select id="oppStratSelect" aria-label="Strategi Lawan">
             <option value="incumbent_defense" ${o.oppStrat===`incumbent_defense`?`selected`:``}>Lawan: Pertahanan Petahana</option>
-            <option value="uniform" ${o.oppStrat===`uniform`?`selected`:``}>Lawan: Merata 20%</option>
             <option value="dpt_proportional" ${o.oppStrat===`dpt_proportional`?`selected`:``}>Lawan: Proporsional DPT</option>
-            <option value="lowokwaru_blitz" ${o.oppStrat===`lowokwaru_blitz`?`selected`:``}>Lawan: Blitz Lowokwaru</option>
+            <option value="swing_blitz" ${o.oppStrat===`swing_blitz`?`selected`:``}>Lawan: Blitz Battleground (Swing)</option>
           </select>
         </div>
 
         ${e.districts.map(e=>`<div class="slider-row">
               <div class="slider-meta">
                 <label for="bl_${e.id}">Alokasi ${e.name} <span style="color:var(--ink-muted);font-weight:400;">(Swing ${e.swing_index})</span></label>
-                <span class="mono">Anda ${o.blotto[e.id]}% · Lawan ${m.oppAlloc[e.id]}% · <strong class="text-emerald">Nash ${m.nashBest[e.id]}%</strong></span>
+                <span class="mono">Anda ${o.blotto[e.id]}% · Lawan ${h[e.id]}% · <strong class="text-emerald">Nash ${m.nashBest[e.id]}%</strong></span>
               </div>
               <input type="range" id="bl_${e.id}" data-blotto="${e.id}" min="0" max="60" value="${o.blotto[e.id]}" />
             </div>`).join(``)}
 
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 12px;">
-          <span class="badge ${T===100?`badge-emerald`:`badge-amber`} mono">Total Alokasi: ${T}%</span>
-          <button type="button" class="btn btn-primary" id="applyNashBtn">Terapkan Nash Best Response (+${S.format(m.nashBestGain)})</button>
+          <span class="badge ${E===100?`badge-emerald`:`badge-amber`} mono">Total Alokasi: ${E}%</span>
+          <button type="button" class="btn btn-primary" id="applyNashBtn">Terapkan Nash Best Response (${m.nashSharePct}%)</button>
         </div>
 
         <div style="margin-bottom:12px;padding:10px 12px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:8px;">
@@ -647,7 +646,7 @@
             <input type="range" id="bl_r" min="0.35" max="1.40" step="0.05" value="${o.contestExponent}" />
           </div>
           <div class="slider-row">
-            <div class="slider-meta"><label for="bl_sg">Bobot Swing vs Golput (default 0.50)</label><span class="mono">${Math.round(o.swingGolputRatio*100)}% Swing</span></div>
+            <div class="slider-meta"><label for="bl_sg">Fokus Aktivasi Golput vs Swing (default 50%)</label><span class="mono">${Math.round(o.swingGolputRatio*100)}% Golput</span></div>
             <input type="range" id="bl_sg" min="0.15" max="0.85" step="0.05" value="${o.swingGolputRatio}" />
           </div>
           <div class="slider-row" style="margin-bottom:0;">
@@ -656,10 +655,10 @@
           </div>
         </div>
 
-        <div class="callout ${m.efficiencyPct>=95?`good`:`warn`}" style="margin-bottom:10px;">
-          <strong>Efisiensi Alokasi Anda: ${m.efficiencyPct}%</strong> (+${S.format(m.userTotalGain)} suara vs Nash Optimal +${S.format(m.nashBestGain)}).
+        <div class="callout ${m.efficiencyGap<=1500?`good`:`warn`}" style="margin-bottom:10px;">
+          <strong>Hasil Blotto Anda: ${m.mySharePct}% (${S.format(m.myTot)} suara)</strong> · Nash Optimal: <strong>${m.nashSharePct}%</strong> (potensi perbaikan +${S.format(m.efficiencyGap)} suara).
           <ul style="margin:5px 0 0 16px;padding:0;font-size:12px;">
-            ${m.weightNotes.map(e=>`<li style="margin-bottom:3px;">${e}</li>`).join(``)}
+            ${m.explanations.map(e=>`<li style="margin-bottom:3px;">${e}</li>`).join(``)}
           </ul>
         </div>
       </div>
@@ -670,7 +669,7 @@
             <div class="panel">
               <div class="panel-head">
                 <div>
-                  <h2 class="panel-title">Framework 4A — Simulator Sainte-Laguë (${g.dapil} · ${g.name})</h2>
+                  <h2 class="panel-title">Framework 4A — Simulator Sainte-Laguë (${_.dapil} · ${_.name})</h2>
                   <p class="panel-desc">André Sainte-Laguë (1910) &amp; UU No. 7/2017 — terverifikasi 100% mereproduksi 45/45 kursi resmi KPU Kota Malang 2024.</p>
                 </div>
                 <select id="dapilSelect">
@@ -685,15 +684,15 @@
                 </div>
               </div>
               <div class="callout good" style="margin-bottom:12px;">
-                Kursi <strong>${o.pilegParty}</strong>: <span class="mono">${y.seats[o.pilegParty]} → ${b.seats[o.pilegParty]}</span> ·
-                Cutoff Kursi #${g.seats_dprd}: <span class="mono">${S.format(Math.round(b.cutoff))}</span> (${b.lastSeatParty}) ·
-                Butuh <strong class="mono">+${S.format(b.marginalToGain[o.pilegParty]||0)}</strong> suara lagi untuk tambah 1 kursi.
+                Kursi <strong>${o.pilegParty}</strong>: <span class="mono">${b.seats[o.pilegParty]} → ${x.seats[o.pilegParty]}</span> ·
+                Cutoff Kursi #${_.seats_dprd}: <span class="mono">${S.format(Math.round(x.cutoff))}</span> (${x.lastSeatParty}) ·
+                Butuh <strong class="mono">+${S.format(x.marginalToGain[o.pilegParty]||0)}</strong> suara lagi untuk tambah 1 kursi.
               </div>
               <div class="table-wrap">
                 <table>
                   <thead><tr><th>Rank</th><th>Partai</th><th>Pembagi</th><th>Quotient</th><th>Status</th></tr></thead>
                   <tbody>
-                    ${b.topQuotients.map(e=>`<tr>
+                    ${x.topQuotients.map(e=>`<tr>
                         <td class="mono">#${e.rank}</td>
                         <td><strong style="color:${u[e.party]||`inherit`};">${e.party}</strong></td>
                         <td class="mono">÷ ${e.divisor}</td>
@@ -709,9 +708,9 @@
               <div class="panel-head">
                 <div>
                   <h2 class="panel-title">Framework 4B — Intraparty Open-List Competition (Carey &amp; Shugart, 1995)</h2>
-                  <p class="panel-desc">Persaingan internal sesama caleg ${o.pilegParty} di ${g.dapil} + stress-test bobot turnout &amp; rival.</p>
+                  <p class="panel-desc">Persaingan internal sesama caleg ${o.pilegParty} di ${_.dapil} + stress-test bobot turnout &amp; rival.</p>
                 </div>
-                <span class="badge ${w.wins?`badge-emerald`:`badge-crimson`}">${w.status}</span>
+                <span class="badge ${T.wins?`badge-emerald`:`badge-crimson`}">${T.status}</span>
               </div>
               <div class="slider-row">
                 <div class="slider-meta"><label for="personalVotesSlider">Target Suara Pribadi Caleg</label><span class="mono"><strong>${S.format(o.pilegPersonalVotes)}</strong></span></div>
@@ -731,9 +730,9 @@
               </div>
               <div class="table-wrap" style="margin-top:10px;">
                 <table>
-                  <thead><tr><th>Petahana DPRD ${g.dapil}</th><th>Partai</th><th>Suara (Simulasi)</th></tr></thead>
+                  <thead><tr><th>Petahana DPRD ${_.dapil}</th><th>Partai</th><th>Suara (Simulasi)</th></tr></thead>
                   <tbody>
-                    ${g.top_dprd_incumbents.map(e=>{let t=e.party===o.pilegParty,n=t?Math.round(e.votes*o.pilegRivalStrength):e.votes;return`<tr style="${t?`background:var(--rival-row-bg);`:``}">
+                    ${_.top_dprd_incumbents.map(e=>{let t=e.party===o.pilegParty,n=t?Math.round(e.votes*o.pilegRivalStrength):e.votes;return`<tr style="${t?`background:var(--rival-row-bg);`:``}">
                           <td><strong>${e.name}</strong> ${t?`<span class="badge badge-amber">Rival Internal</span>`:``}</td>
                           <td>${e.party}</td>
                           <td class="mono"><strong>${S.format(n)}</strong></td>
@@ -748,7 +747,7 @@
                 <h2 class="panel-title">Framework 4 — Cooperative Game Theory: Shapley-Shubik, Banzhaf &amp; MK No. 60/2024</h2>
                 <p class="panel-desc">Lloyd Shapley &amp; Martin Shubik (1954): mengukur kekuatan tawar riil (pivotal power) tiap partai di DPRD Kota Malang (45 kursi, mayoritas = 23 kursi).</p>
               </div>
-              <span class="badge ${h.canNominate?`badge-emerald`:`badge-crimson`}">${h.canNominate?`LOLOS MK 60/2024`:`BELUM LOLOS 7,5%`}</span>
+              <span class="badge ${g.eligible?`badge-emerald`:`badge-crimson`}">${g.eligible?`LOLOS MK 60/2024 (`+g.votePct+`%)`:`BELUM LOLOS 7,5%`}</span>
             </div>
 
             <div class="party-grid" style="margin-bottom:12px;">
@@ -767,7 +766,7 @@
                         <td class="mono"><strong>${t.seats}</strong></td>
                         <td class="mono"><strong>${t.shapley_shubik_pct}%</strong></td>
                         <td class="mono">${t.banzhaf_pct}%</td>
-                        <td class="mono ${t.bargaining_premium_pct>=0?`text-emerald`:`text-crimson`}">${t.bargaining_premium_pct>=0?`+`:``}${t.bargaining_premium_pct}%</td>
+                        <td class="mono ${t.bargaining_premium>=0?`text-emerald`:`text-crimson`}">${t.bargaining_premium>=0?`+`:``}${t.bargaining_premium}%</td>
                         <td><span class="badge ${n.can_solo_mk60?`badge-emerald`:`badge-navy`}">${n.can_solo_mk60?`Ya (≥7,5%)`:`Wajib Koalisi`}</span></td>
                       </tr>`}).join(``)}
                 </tbody>
