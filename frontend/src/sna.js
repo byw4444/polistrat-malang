@@ -53,10 +53,10 @@ export function renderSNACanvas(canvas, snaData, options = {}) {
   for (const [cluster, list] of Object.entries(grouped)) {
     const baseAngle = CLUSTER_ANGLES[cluster] ?? 0;
     list.forEach((n, idx) => {
-      const spread = list.length > 1 ? (idx - (list.length - 1) / 2) * 0.34 : 0;
+      const spread = list.length > 1 ? (idx - (list.length - 1) / 2) * 0.44 : 0;
       const angle = baseAngle + spread;
       // High betweenness bridges sit closer to center
-      const pull = Math.max(0.28, 1.0 - n.betweenness * 2.1);
+      const pull = Math.max(0.28, 1.0 - n.betweenness * 2.1 + (idx % 2 === 1 ? 0.08 : 0));
       const x = cx + Math.cos(angle) * rx * pull;
       const y = cy + Math.sin(angle) * ry * pull;
       pos[n.id] = { x, y, r: 9 + (n.pagerank || 4) * 1.15 };
@@ -97,8 +97,8 @@ export function renderSNACanvas(canvas, snaData, options = {}) {
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
     ctx.strokeStyle = activeEdge
-      ? (dark ? 'rgba(148,163,184,0.65)' : 'rgba(19,41,61,0.34)')
-      : (dark ? 'rgba(148,163,184,0.12)' : 'rgba(19,41,61,0.07)');
+      ? (dark ? 'rgba(148,163,184,0.68)' : 'rgba(19,41,61,0.34)')
+      : (dark ? 'rgba(148,163,184,0.18)' : 'rgba(19,41,61,0.08)');
     ctx.lineWidth = activeEdge ? Math.max(1.2, e.weight * 0.55) : 0.8;
     ctx.stroke();
     ctx.restore();
@@ -112,7 +112,7 @@ export function renderSNACanvas(canvas, snaData, options = {}) {
     const fill = dark && n.cluster === 'Warga & Komunitas' ? '#38bdf8' : (CLUSTER_COLORS[n.cluster] || '#334155');
 
     ctx.save();
-    ctx.globalAlpha = dimmed ? 0.22 : 1.0;
+    ctx.globalAlpha = dimmed ? (dark ? 0.42 : 0.28) : 1.0;
 
     // CIB warning dashed halo
     if (n.is_coordinated_amplifier) {
