@@ -157,6 +157,27 @@ def polygon_centroid(ring: List[Tuple[float, float]]) -> Tuple[float, float]:
     return (cx / (6.0 * area), cy / (6.0 * area))
 
 
+def polygon_area_km2(ring: List[Tuple[float, float]]) -> float:
+    # Approximate planar area in km^2 at latitude -7.98 deg
+    km_per_deg_lat = 110.574
+    km_per_deg_lon = 111.320 * math.cos(math.radians(-7.98))
+    area = 0.0
+    for i in range(len(ring) - 1):
+        x0, y0 = ring[i][0] * km_per_deg_lon, ring[i][1] * km_per_deg_lat
+        x1, y1 = ring[i + 1][0] * km_per_deg_lon, ring[i + 1][1] * km_per_deg_lat
+        area += x0 * y1 - x1 * y0
+    return abs(area) * 0.5
+
+
+BPS_KEC_AREA_KM2: Dict[str, float] = {
+    "Kedungkandang": 39.85,
+    "Lowokwaru": 22.60,
+    "Sukun": 20.97,
+    "Blimbing": 17.77,
+    "Klojen": 8.83,
+}
+
+
 def build_simplified_geo() -> Dict[str, Any]:
     with open(FULL_GEO, "r", encoding="utf-8") as f:
         gj = json.load(f)
@@ -175,7 +196,7 @@ def build_simplified_geo() -> Dict[str, Any]:
                     min_lat = min(min_lat, lat)
                     max_lat = max(max_lat, lat)
 
-    # Project lon/lat to SVG viewport 800 x 720 preserving aspect ratio at lat -7.98
+    # Project lon/lat to SVG viewport 760 x 720 preserving aspect ratio at lat -7.98
     cos_lat = math.cos(math.radians(-7.98))
     span_x = (max_lon - min_lon) * cos_lat
     span_y = max_lat - min_lat
@@ -196,6 +217,8 @@ def build_simplified_geo() -> Dict[str, Any]:
 
     features_out = []
     matched = 0
+    raw_kec_area: Dict[str, float] = {}
+
     for feat in gj["features"]:
         props = feat["properties"]
         raw_v = props["village"]
@@ -212,8 +235,10 @@ def build_simplified_geo() -> Dict[str, Any]:
         path_parts = []
         geo_rings_simple = []
         best_ring = None
+        area_raw = 0.0
         for poly in polys:
             outer = [(p[0], p[1]) for p in poly[0]]
+            area_raw += polygon_area_km2(outer)
             simp = douglas_peucker(outer, eps=0.00055)
             if len(simp) < 4:
                 simp = outer[:: max(1, len(outer) // 8)]
@@ -230,6 +255,7 @@ def build_simplified_geo() -> Dict[str, Any]:
         cx, cy = project(clon, clat)
         pop_2026 = round(meta["pop_base"] * pop_factor)
         dpt_est = round(pop_2026 * (660774.0 / 886820.0))
+        raw_kec_area[kec] = raw_kec_area.get(kec, 0.0) + area_raw
 
         features_out.append({
             "id": props["village_code"],
@@ -241,6 +267,7 @@ def build_simplified_geo() -> Dict[str, Any]:
             "rw_count": meta["rw"],
             "rt_count": meta["rt"],
             "tps_count": meta["tps"],
+            "area_raw": area_raw,
             "issues": meta["issues"],
             "profile": meta["profile"],
             "centroid": [round(clon, 5), round(clat, 5)],
@@ -249,6 +276,15 @@ def build_simplified_geo() -> Dict[str, Any]:
             "rings": geo_rings_simple,
         })
 
+    # Normalize kelurahan area_km2 so each kecamatan matches official BPS Kota Malang area_km2
+    for f in features_out:
+        kec = f["kecamatan"]
+        target_kec_area = BPS_KEC_AREA_KM2.get(kec, raw_kec_area[kec])
+        norm_area = max(0.18, f["area_raw"] * (target_kec_area / max(0.01, raw_kec_area[kec])))
+        f["area_km2"] = round(norm_area, 2)
+        f["density_km2"] = round(f["pop_2026"] / norm_area)
+        del f["area_raw"]
+
     out = {
         "meta": {
             "source": "HDX-BPS-2020 + BPS Kota Malang 2026 + KPU 2024",
@@ -256,6 +292,14 @@ def build_simplified_geo() -> Dict[str, Any]:
             "matched_metadata": matched,
             "bbox": [round(min_lon, 5), round(min_lat, 5), round(max_lon, 5), round(max_lat, 5)],
             "svg_viewbox": [0, 0, int(width), int(height)],
+            "projection": {
+                "min_lon": round(min_lon, 6),
+                "max_lat": round(max_lat, 6),
+                "cos_lat": round(cos_lat, 6),
+                "scale": round(scale, 4),
+                "ox": round(ox, 4),
+                "oy": round(oy, 4),
+            },
         },
         "features": features_out,
     }
