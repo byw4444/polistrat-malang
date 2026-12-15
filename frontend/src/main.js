@@ -1,19 +1,18 @@
 import './styles.css';
 import BUNDLE from './data/bootstrap_malang.json';
 import {
-  solveColonelBlotto,
   classifyMalangText,
   parseAndSanitizeCSV,
 } from './engine.js';
 import { renderSNACanvas } from './sna.js';
 import { renderAtlasTab } from './tab_atlas.js';
-import { renderWizardTab, derivePlatformFromAssessment } from './tab_wizard.js';
 import { renderAuditTab } from './tab_audit.js';
 import { renderSosmedTab, renderNewsModal, RULE_PRESETS } from './tab_sosmed.js';
 import { renderKOLTab, renderDebateTab } from './tab_kol_debate.js';
 
 const FMT = new Intl.NumberFormat('id-ID');
 const ALL_PLATFORMS = ['Berita Mainstream', 'Berita Lokal', 'X', 'Facebook', 'Threads', 'Instagram', 'TikTok'];
+export const SIMULATOR_APP_URL = 'https://byw4444.github.io/polistrat-simulator/';
 
 const SAMPLE_CSV = `kelurahan,rw,rt,tps,dpt,target_suara,swing_pct,isu_utama,status_saksi,nik,no_hp
 Mojolangu,RW 02,RT 04,TPS 011,294,158,48,Banjir Jl. Soekarno-Hatta & Parkir,Terverifikasi,3573051204900001,081234560001
@@ -23,24 +22,10 @@ Kotalama,RW 04,RT 07,TPS 028,298,168,31,Harga Pangan & Kuota Seragam Gratis,Terv
 Sukoharjo,RW 02,RT 03,TPS 007,276,144,43,Revitalisasi Pasar Besar Malang,Terverifikasi,3573021402840008,081234560008
 Bandungrejosari,RW 06,RT 04,TPS 031,295,156,37,Macet S. Supriadi & Harga MinyaKita,Terverifikasi,3573042805860010,081234560010`;
 
-const DEFAULT_WEIGHTS = {
-  spatialBeta: 2.2,
-  incGap: 1.0,
-  awarenessBeta: 0.65,
-  issueMults: { banjir: 1.0, pangan: 1.0, pasar_parkir: 1.0, dana_rt: 1.0, umkm_kerja: 1.0 },
-  contestExponent: 0.72,
-  swingGolputRatio: 0.50,
-  incumbentFloor: 5.0,
-  pilegCoattail: 0.60,
-  pilegTurnoutScale: 1.0,
-  pilegRivalStrength: 1.0,
-};
-
 const savedTheme = typeof localStorage !== 'undefined' ? localStorage.getItem('polistrat_theme') : null;
 
 const state = {
   theme: savedTheme === 'dark' ? 'dark' : 'bright',
-  tier: 'warroom',
   mode: 'pilkada',
   tab: 'atlas',
   // Tab 1: Map, Highlights, Flood/Market Pins & Cross-Linked Demographics
@@ -53,39 +38,10 @@ const state = {
   selectedDemoSlice: 'female',
   uploadedRwRt: {},
   uploadNotice: '',
-  // Tab 2: 4-Step Interactive Game Theory Assessment Wizard
-  wizStep: 1,
-  wizSubmitted: false,
-  wizRole: 'cawali',
-  wizPersona: 'ekonom',
-  wizPromises: ['pr_banjir', 'pr_pangan', 'pr_umkm'],
-  wizFlagship: 'fl_drainase',
-  wizResourceStyle: 'battleground',
-  wizStance: 'oposisi_data',
-  platform: { banjir: 88, pangan: 84, pasar_parkir: 80, dana_rt: 78, umkm_kerja: 86 },
-  awareness: 70,
-  spatialBeta: DEFAULT_WEIGHTS.spatialBeta,
-  incGap: DEFAULT_WEIGHTS.incGap,
-  awarenessBeta: DEFAULT_WEIGHTS.awarenessBeta,
-  issueMults: { ...DEFAULT_WEIGHTS.issueMults },
-  showShareCard: false,
-  blotto: { klojen: 14, blimbing: 26, kedungkandang: 16, sukun: 16, lowokwaru: 28 },
-  oppStrat: 'incumbent_defense',
-  contestExponent: DEFAULT_WEIGHTS.contestExponent,
-  swingGolputRatio: DEFAULT_WEIGHTS.swingGolputRatio,
-  incumbentFloor: DEFAULT_WEIGHTS.incumbentFloor,
-  coalition: ['PKB', 'PDI-P'],
-  dapilId: 'lowokwaru',
-  pilegParty: 'PDI-P',
-  pilegVoteDelta: 2500,
-  pilegPersonalVotes: 4200,
-  pilegCoattail: DEFAULT_WEIGHTS.pilegCoattail,
-  pilegTurnoutScale: DEFAULT_WEIGHTS.pilegTurnoutScale,
-  pilegRivalStrength: DEFAULT_WEIGHTS.pilegRivalStrength,
-  // Tab 3: Markets filter
+  // Tab 2: Audit Petahana, APBD & Pasar
   marketClassFilter: 'ALL',
   marketKecFilter: 'ALL',
-  // Tab 4: Sosmed 7-Kanal, Media Tiers, Dual-Mode SNA & Rules
+  // Tab 3: Sosmed 7-Kanal, Media Tiers, Dual-Mode SNA & Rules
   selectedPlatforms: [...ALL_PLATFORMS],
   selectedMediaTier: 'ALL',
   selectedTopic: 'ALL',
@@ -99,11 +55,11 @@ const state = {
   ruleTestText: RULE_PRESETS[0].text,
   newRuleTopic: '',
   newRuleKeywords: '',
-  // Tab 5: KOL filters
+  // Tab 4: KOL filters
   kolFilter: 'ALL',
   kolPotentialFilter: 'ALL',
   kolSearch: '',
-  // Tab 6: Real Debate Warbook
+  // Tab 5: Real Debate Warbook
   debateDistrict: 'lowokwaru',
   debateRole: 'challenger',
   debateTopicId: 'deb1',
@@ -217,24 +173,14 @@ function renderApp() {
   const app = document.getElementById('app');
   const tabs = [
     { id: 'atlas', label: '1. Peta, Demografi & RW/RT' },
-    { id: 'simulator', label: '2. Asesmen & Game Theory' },
-    { id: 'incumbent', label: '3. Audit LKPJ, APBD & Pasar' },
-    { id: 'sna', label: '4. Sosmed 7-Kanal & SNA' },
-    { id: 'kol', label: '5. Profil KOL & Elit Lokal' },
-    { id: 'debate', label: '6. Debate Warbook (6 Tema)' },
+    { id: 'incumbent', label: '2. Audit LKPJ, APBD & Pasar' },
+    { id: 'sna', label: '3. Sosmed 7-Kanal & SNA' },
+    { id: 'kol', label: '4. Profil KOL & Elit Lokal' },
+    { id: 'debate', label: '5. Debate Warbook (6 Tema)' },
   ];
-
-  const tierBannerHtml =
-    state.tier === 'public'
-      ? `<div class="tier-banner">
-          <p><strong>Mode Publik (Lead Magnet Viral ala Threads):</strong> Publik memainkan Asesmen Interaktif &amp; Game Theory Kota Malang berbasis data BPS/KPU. Modul Audit LKPJ, APBD, Sosmed/SNA &amp; Upload RW/RT adalah pintu <em>upsell</em> ke <strong>War Room Pro</strong>.</p>
-          <button class="btn" id="switchToProBtn">Buka Akses War Room Pro →</button>
-        </div>`
-      : '';
 
   let contentHtml = '';
   if (state.tab === 'atlas') contentHtml = renderAtlasTab(BUNDLE, state, getKelColor);
-  else if (state.tab === 'simulator') contentHtml = renderWizardTab(BUNDLE, state);
   else if (state.tab === 'incumbent') contentHtml = renderAuditTab(BUNDLE, state);
   else if (state.tab === 'sna') contentHtml = renderSosmedTab(BUNDLE, state);
   else if (state.tab === 'kol') contentHtml = renderKOLTab(BUNDLE, state);
@@ -245,17 +191,16 @@ function renderApp() {
       <div class="topbar-inner">
         <div class="brand">
           <h1>PoliStrat Intelligence</h1>
-          <span class="brand-sub">Pilot: Kota Malang (Jawa Timur) · Data Riil 2024–2026</span>
+          <span class="brand-sub">Dashboard Intelijen Politik · Kota Malang (Data Riil 2024–2026)</span>
         </div>
         <div class="controls-cluster">
           <div class="segmented" role="group" aria-label="Mode Kontestasi">
             <button type="button" class="${state.mode === 'pilkada' ? 'active' : ''}" data-mode="pilkada">Mode Pilkada (Pilwali)</button>
             <button type="button" class="${state.mode === 'pileg' ? 'active' : ''}" data-mode="pileg">Mode Pileg (DPR/DPRD)</button>
           </div>
-          <div class="segmented" role="group" aria-label="Tier Produk">
-            <button type="button" class="${state.tier === 'warroom' ? 'active' : ''}" data-tier="warroom">War Room (Pro)</button>
-            <button type="button" class="${state.tier === 'public' ? 'active' : ''}" data-tier="public">Public Simulator</button>
-          </div>
+          <a href="${SIMULATOR_APP_URL}" target="_blank" rel="noopener noreferrer" class="btn-app-shortcut" title="Buka Web Mandiri Simulator & Game Theory">
+            🎯 Simulator &amp; Game Theory ↗
+          </a>
           <div class="segmented" role="group" aria-label="Tampilan Display">
             <button type="button" class="${state.theme === 'bright' ? 'active' : ''}" data-theme-toggle="bright" title="Mode Terang (Bright)">☀ Bright</button>
             <button type="button" class="${state.theme === 'dark' ? 'active' : ''}" data-theme-toggle="dark" title="Mode Gelap (Dark)">☾ Dark</button>
@@ -264,14 +209,16 @@ function renderApp() {
       </div>
     </header>
 
-    <nav class="nav-bar" aria-label="Modul Utama">
+    <nav class="nav-bar" aria-label="Modul Dashboard Politik">
       <div class="nav-inner">
         ${tabs.map((t) => `<button type="button" class="nav-tab ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`).join('')}
+        <a href="${SIMULATOR_APP_URL}" target="_blank" rel="noopener noreferrer" class="nav-shortcut-link" title="Buka aplikasi mandiri Asesmen & Game Theory">
+          Asesmen &amp; Game Theory (Web Terpisah) ↗
+        </a>
       </div>
     </nav>
 
     <main class="workspace">
-      ${tierBannerHtml}
       ${renderTopKPIs()}
       ${contentHtml}
     </main>
@@ -295,20 +242,9 @@ function bindEvents() {
   document.querySelectorAll('[data-mode]').forEach((btn) => {
     btn.onclick = () => {
       state.mode = btn.dataset.mode;
-      if (state.mode === 'pileg' && !['caleg', 'timses_caleg'].includes(state.wizRole)) state.wizRole = 'caleg';
-      if (state.mode === 'pilkada' && !['cawali', 'timses_kada'].includes(state.wizRole)) state.wizRole = 'cawali';
       renderApp();
     };
   });
-  document.querySelectorAll('[data-tier]').forEach((btn) => {
-    btn.onclick = () => {
-      state.tier = btn.dataset.tier;
-      if (state.tier === 'public') state.tab = 'simulator';
-      renderApp();
-    };
-  });
-  const proBtn = document.getElementById('switchToProBtn');
-  if (proBtn) proBtn.onclick = () => { state.tier = 'warroom'; renderApp(); };
   document.querySelectorAll('[data-tab]').forEach((btn) => {
     btn.onclick = () => { state.tab = btn.dataset.tab; renderApp(); };
   });
@@ -440,120 +376,7 @@ function bindEvents() {
   if (fileInput) fileInput.onchange = (e) => { const file = e.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => ingestCsvText(String(reader.result || '')); reader.readAsText(file); };
 
   // =========================================================================
-  // TAB 2: 4-STEP INTERACTIVE GAME THEORY ASSESSMENT WIZARD
-  // =========================================================================
-  document.querySelectorAll('[data-wiz-step]').forEach((btn) => {
-    btn.onclick = () => {
-      const n = Number(btn.dataset.wizStep);
-      if (n === 4 && !state.wizSubmitted) return;
-      state.wizStep = n;
-      renderApp();
-    };
-  });
-  document.querySelectorAll('[data-wiz-next]').forEach((btn) => {
-    btn.onclick = () => {
-      state.wizStep = Number(btn.dataset.wizNext);
-      renderApp();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-  });
-  document.querySelectorAll('[data-wiz-role]').forEach((btn) => {
-    btn.onclick = () => {
-      state.wizRole = btn.dataset.wizRole;
-      const roleObj = BUNDLE.wizard_config.roles.find((r) => r.id === state.wizRole);
-      if (roleObj) state.mode = roleObj.mode;
-      renderApp();
-    };
-  });
-  document.querySelectorAll('[data-wiz-persona]').forEach((btn) => {
-    btn.onclick = () => { state.wizPersona = btn.dataset.wizPersona; renderApp(); };
-  });
-  const wizAw = document.getElementById('wizAwSlider');
-  if (wizAw) wizAw.oninput = (e) => { state.awareness = Number(e.target.value); renderApp(); };
-  document.querySelectorAll('[data-wiz-promise]').forEach((btn) => {
-    btn.onclick = () => {
-      const id = btn.dataset.wizPromise;
-      if (state.wizPromises.includes(id)) {
-        if (state.wizPromises.length > 1) state.wizPromises = state.wizPromises.filter((x) => x !== id);
-      } else if (state.wizPromises.length < 4) {
-        state.wizPromises = [...state.wizPromises, id];
-      }
-      renderApp();
-    };
-  });
-  document.querySelectorAll('[data-wiz-flagship]').forEach((btn) => {
-    btn.onclick = () => { state.wizFlagship = btn.dataset.wizFlagship; renderApp(); };
-  });
-  document.querySelectorAll('[data-wiz-resstyle]').forEach((inp) => {
-    inp.onchange = () => { state.wizResourceStyle = inp.dataset.wizResstyle; renderApp(); };
-  });
-  document.querySelectorAll('[data-wiz-stance]').forEach((inp) => {
-    inp.onchange = () => { state.wizStance = inp.dataset.wizStance; renderApp(); };
-  });
-
-  const submitWiz = document.getElementById('submitWizardBtn');
-  if (submitWiz) {
-    submitWiz.onclick = () => {
-      const derived = derivePlatformFromAssessment(BUNDLE, state);
-      state.platform = { ...derived.plat };
-      const rs = BUNDLE.wizard_config.resource_styles.find((x) => x.id === state.wizResourceStyle);
-      if (rs) {
-        if (rs.id === 'nash_auto') {
-          const bl = solveColonelBlotto(BUNDLE.districts, rs.alloc, state.oppStrat, {
-            contestExponent: state.contestExponent,
-            swingGolputRatio: state.swingGolputRatio,
-            incumbentFloor: state.incumbentFloor,
-          });
-          state.blotto = { ...bl.nashBest };
-        } else {
-          state.blotto = { ...rs.alloc };
-        }
-      }
-      state.wizSubmitted = true;
-      state.wizStep = 4;
-      renderApp();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-  }
-
-  // Post-submit Simulator Tuning & Custom Weights
-  document.querySelectorAll('[data-platform]').forEach((inp) => { inp.oninput = (e) => { state.platform[inp.dataset.platform] = Number(e.target.value); renderApp(); }; });
-  const wSp = document.getElementById('w_spatial'); if (wSp) wSp.oninput = (e) => { state.spatialBeta = Number(e.target.value); renderApp(); };
-  const wRe = document.getElementById('w_retro'); if (wRe) wRe.oninput = (e) => { state.incGap = Number(e.target.value); renderApp(); };
-  const wAw = document.getElementById('w_aware'); if (wAw) wAw.oninput = (e) => { state.awarenessBeta = Number(e.target.value); renderApp(); };
-  const rSp = document.getElementById('resetSpatialWeightsBtn');
-  if (rSp) rSp.onclick = () => { state.spatialBeta = DEFAULT_WEIGHTS.spatialBeta; state.incGap = DEFAULT_WEIGHTS.incGap; state.awarenessBeta = DEFAULT_WEIGHTS.awarenessBeta; renderApp(); };
-  const shareBtn = document.getElementById('toggleShareCardBtn'); if (shareBtn) shareBtn.onclick = () => { state.showShareCard = !state.showShareCard; renderApp(); };
-  document.querySelectorAll('[data-blotto]').forEach((inp) => { inp.oninput = (e) => { state.blotto[inp.dataset.blotto] = Number(e.target.value); renderApp(); }; });
-  const oppSel = document.getElementById('oppStratSelect'); if (oppSel) oppSel.onchange = (e) => { state.oppStrat = e.target.value; renderApp(); };
-  const blR = document.getElementById('bl_r'); if (blR) blR.oninput = (e) => { state.contestExponent = Number(e.target.value); renderApp(); };
-  const blSg = document.getElementById('bl_sg'); if (blSg) blSg.oninput = (e) => { state.swingGolputRatio = Number(e.target.value); renderApp(); };
-  const blInc = document.getElementById('bl_inc'); if (blInc) blInc.oninput = (e) => { state.incumbentFloor = Number(e.target.value); renderApp(); };
-  const rBl = document.getElementById('resetBlottoWeightsBtn');
-  if (rBl) rBl.onclick = () => { state.contestExponent = DEFAULT_WEIGHTS.contestExponent; state.swingGolputRatio = DEFAULT_WEIGHTS.swingGolputRatio; state.incumbentFloor = DEFAULT_WEIGHTS.incumbentFloor; renderApp(); };
-  const nashBtn = document.getElementById('applyNashBtn');
-  if (nashBtn) nashBtn.onclick = () => {
-    const bl = solveColonelBlotto(BUNDLE.districts, state.blotto, state.oppStrat, {
-      contestExponent: state.contestExponent,
-      swingGolputRatio: state.swingGolputRatio,
-      incumbentFloor: state.incumbentFloor,
-    });
-    state.blotto = { ...bl.nashBest };
-    renderApp();
-  };
-  document.querySelectorAll('[data-coal]').forEach((btn) => {
-    btn.onclick = () => { const p = btn.dataset.coal; state.coalition = state.coalition.includes(p) ? state.coalition.filter((x) => x !== p) : [...state.coalition, p]; renderApp(); };
-  });
-  const dapilSel = document.getElementById('dapilSelect'); if (dapilSel) dapilSel.onchange = (e) => { state.dapilId = e.target.value; renderApp(); };
-  const pPartySel = document.getElementById('pilegPartySelect'); if (pPartySel) pPartySel.onchange = (e) => { state.pilegParty = e.target.value; renderApp(); };
-  const pDelta = document.getElementById('pilegDeltaSlider'); if (pDelta) pDelta.oninput = (e) => { state.pilegVoteDelta = Number(e.target.value); renderApp(); };
-  const pPers = document.getElementById('personalVotesSlider'); if (pPers) pPers.oninput = (e) => { state.pilegPersonalVotes = Number(e.target.value); renderApp(); };
-  const plTurn = document.getElementById('pl_turnout'); if (plTurn) plTurn.oninput = (e) => { state.pilegTurnoutScale = Number(e.target.value); renderApp(); };
-  const plRiv = document.getElementById('pl_rival'); if (plRiv) plRiv.oninput = (e) => { state.pilegRivalStrength = Number(e.target.value); renderApp(); };
-  const plCoat = document.getElementById('pl_coattail'); if (plCoat) plCoat.oninput = (e) => { state.pilegCoattail = Number(e.target.value); renderApp(); };
-
-  // =========================================================================
-  // TAB 3: AUDIT & TRADITIONAL MARKETS FILTERS
+  // TAB 2: AUDIT & TRADITIONAL MARKETS FILTERS
   // =========================================================================
   const mkClassSel = document.getElementById('marketClassSel');
   if (mkClassSel) mkClassSel.onchange = (e) => { state.marketClassFilter = e.target.value; renderApp(); };
@@ -570,7 +393,7 @@ function bindEvents() {
   });
 
   // =========================================================================
-  // TAB 4: SOSMED 7-KANAL, NEWS SUMMARY MODAL, DUAL-MODE SNA & RULES GUIDE
+  // TAB 3: SOSMED 7-KANAL, NEWS SUMMARY MODAL, DUAL-MODE SNA & RULES GUIDE
   // =========================================================================
   const mediaTierSel = document.getElementById('mediaTierSel');
   if (mediaTierSel) mediaTierSel.onchange = (e) => { state.selectedMediaTier = e.target.value; renderApp(); };
@@ -673,7 +496,7 @@ function bindEvents() {
   }
 
   // =========================================================================
-  // TAB 5 & 6: KOL & REAL DEBATE WARBOOK
+  // TAB 4 & 5: KOL & REAL DEBATE WARBOOK
   // =========================================================================
   document.querySelectorAll('[data-kolfilter]').forEach((btn) => { btn.onclick = () => { state.kolFilter = btn.dataset.kolfilter; renderApp(); }; });
   const kolPotSel = document.getElementById('kolPotentialSel');

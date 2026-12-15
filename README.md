@@ -1,15 +1,17 @@
-# PoliStrat Intelligence — Kota Malang MVP (Dual-Mode Pilkada & Pileg)
+# PoliStrat Intelligence — Dashboard Intelijen Politik Kota Malang
 
-**Live App (GitHub Pages):** https://byw4444.github.io/polistrat-malang/
+- **Live Dashboard Politik (GitHub Pages):** https://byw4444.github.io/polistrat-malang/
+- **Web Mandiri Asesmen & Game Theory Simulator:** https://byw4444.github.io/polistrat-simulator/
 
-Platform intelijen kampanye & simulator strategi politik berbasis data riil (KPU Kota Malang 2024 & PDPB TW I 2026, BPS Kota Malang 2025–2026, APBD 2026, BPBD, PIHPS BI & SISKAPERBAPO Jatim) dan kerangka ilmiah ilmu politik, ekonomi, sosial budaya, serta Game Theory.
+Platform intelijen kampanye & dashboard strategi politik berbasis data riil (KPU Kota Malang 2024 & PDPB TW I 2026, BPS Kota Malang 2025–2026, Perda APBD 2026, LKPJ Pemda TA 2025, BPBD, PIHPS BI & SISKAPERBAPO Jatim).
 
-## Fitur Utama
-- **Dual-Mode (Pilkada & Pileg DPRD)** + **Dual-Tier (Public Simulator & War Room Pro)** + **Display Bright & Dark Mode**.
-- **Peta Geospasial Asli 57 Kelurahan & 5 Kecamatan** + **Demografi Politik Lengkap** (Jenis Kelamin, Usia/Generasi, Pendidikan, Pekerjaan, Agama & Aliran Sosio-Kultural, Desil 1–4, UMK 2026→2027, Political Decision Playbook) + **Upload Data RW/RT/TPS** dengan UU PDP PII Guard.
-- **Simulator & Game Theory dengan Bobot Kustom + Penjelasan Teori & Dampak Real-Time** (Downsian Spatial, Fiorina Retrospective, Colonel Blotto + Nash Best Response, Shapley-Shubik & Banzhaf, MK No. 60/2024, Sainte-Laguë exact 45/45 kursi & Open-List Intraparty).
-- **Sosmed & Berita 7-Kanal** (`Berita Mainstream`, `Berita Lokal`, `X`, `Facebook`, `Threads`, `Instagram`, `TikTok`) dengan multi-filter sumber, Rules Engine interaktif, Anti-Buzzer (CIB) filter, dan Spider Web SNA.
-- **Audit Petahana vs Realisasi Riil**, **Harga Komoditas 5 Pasar Tradisional**, **Profiling KOL & Elit Lokal**, serta **Debate Warbook (Signaling Game)**.
+## Fitur Utama (5 Modul Murni Dashboard Politik)
+- **Dual-Mode (Pilkada & Pileg DPRD)** + **Display Bright & Dark Mode** + **Shortcut Langsung ke Web Simulator & Game Theory**.
+- **1. Peta Geospasial Asli 57 Kelurahan & RW/RT** — Highlight statistik spasial samping, 15 pin jalan banjir BPBD (hover detail jalan), 16 pin pasar, Donut Chart Demografi Lengkap lintas-modul (*cross-link*), dan Upload CSV RW/RT/TPS dengan UU PDP PII Guard.
+- **2. Audit LKPJ, APBD & Pasar Rakyat** — Visi-Misi WALI, audit janji vs LKPJ TA 2025 & pembanding Jatim/Nasional, anatomi Perda APBD 2026 (pendapatan pajak, belanja per fungsi, capaian infrastruktur), grafik inflasi, harga komoditas vs HET/Jatim, dan direktori 16 pasar (Kelas I–III & cakupan penduduk).
+- **3. Sosmed & Berita 7-Kanal + SNA Dual-Mode** — Top 10 Media berbobot (Nasional 3×, Regional 2×, Lokal 1×), aliran berita/sosmed dengan modal ringkasan + link asli + likes/comments/shares, Spider Web Ekosistem & Korelasi Aktor berfilter topik/kanal, serta Rules Engine interaktif.
+- **4. Profil KOL & Elit Lokal** — 18 tokoh berlogo resmi partai KPU, avatar/foto, tautan sosmed/portal, berita terakhir & positioning, potensi kandidat, kekuatan/kelemahan, dan proyeksi 5 tahun (2026–2031).
+- **5. Debate Warbook (6 Tema Resmi KPU Kota Malang)** — Pertanyaan tajam panelis, data wajib kutip, jebakan *backfire*, skrip 60 detik Penantang vs Petahana, dan *micro-targeting* 4 aliran sosiologis.
 
 ## Struktur Proyek
 

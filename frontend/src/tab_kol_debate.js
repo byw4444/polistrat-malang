@@ -31,7 +31,7 @@ export function renderKOLTab(bundle, state) {
       <div class="panel-head">
         <div>
           <h2 class="panel-title">Profiling KOL, Tokoh Politik &amp; Elit Lokal Kota Malang (${bundle.kols.length} Profil Terverifikasi 2025–2026)</h2>
-          <p class="panel-desc">Dilengkapi avatar/foto publik, logo partai, tautan sosmed/portal, berita terakhir &amp; positioning, skor potensi kandidat, kekuatan, kelemahan, serta proyeksi 5 tahun (2026–2031).</p>
+          <p class="panel-desc">Dilengkapi avatar/foto publik, logo resmi partai KPU, tautan sosmed/portal, berita terakhir &amp; positioning, skor potensi kandidat, kekuatan, kelemahan, serta proyeksi 5 tahun (2026–2031).</p>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
           <input type="text" id="kolSearchInput" placeholder="Cari tokoh / partai / dapil..." value="${state.kolSearch || ''}" style="min-width:190px;" />
@@ -81,8 +81,8 @@ export function renderKOLTab(bundle, state) {
                             <div class="kpi-label">${k.category}</div>
                             <h3 style="margin:2px 0 3px;font-size:15.5px;color:var(--civic-navy);">${k.name}</h3>
                           </div>
-                          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
-                            ${renderPartyLogo(k.party_code)}
+                          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                            ${renderPartyLogo(k.party_code, 30)}
                             <span class="badge ${stClass} mono">Pengaruh ${k.influence_score}/100</span>
                           </div>
                         </div>

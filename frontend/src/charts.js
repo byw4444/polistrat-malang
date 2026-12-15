@@ -71,27 +71,61 @@ export function renderDonutChart(segments, options = {}) {
 }
 
 const PARTY_META = {
-  PDIP: { bg: '#DC2626', fg: '#ffffff', short: 'PDI-P', motif: 'M12 5 L18 11 L15 11 L15 18 L9 18 L9 11 L6 11 Z' },
-  PKB: { bg: '#15803D', fg: '#ffffff', short: 'PKB', motif: 'M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4 M12 7 L13.5 11 L17 11 L14.2 13.2 L15.2 17 L12 14.8 L8.8 17 L9.8 13.2 L7 11 L10.5 11 Z' },
-  GERINDRA: { bg: '#B45309', fg: '#ffffff', short: 'GERINDRA', motif: 'M12 4 L19 9 L16 19 L8 19 L5 9 Z' },
-  PKS: { bg: '#EA580C', fg: '#ffffff', short: 'PKS', motif: 'M12 5 C8 5 6 8.5 6 12 C6 15.5 8 19 12 19 C9.5 17 9 14.5 9 12 C9 9.5 9.5 7 12 5 Z M14 7 L16 12 L14 17' },
-  GOLKAR: { bg: '#CA8A04', fg: '#111827', short: 'GOLKAR', motif: 'M12 4 C8.5 4 6 6.8 6 10 C6 12.2 7.5 13.8 10 14.2 L10 19 L14 19 L14 14.2 C16.5 13.8 18 12.2 18 10 C18 6.8 15.5 4 12 4 Z' },
-  NASDEM: { bg: '#1E3A8A', fg: '#FACC15', short: 'NASDEM', motif: 'M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4 M7 12 H17 M12 7 V17' },
-  DEMOKRAT: { bg: '#2563EB', fg: '#ffffff', short: 'DEMOKRAT', motif: 'M12 5 L19 18 L5 18 Z' },
-  PSI: { bg: '#E11D48', fg: '#ffffff', short: 'PSI', motif: 'M12 5 C9 5 7 7 7 9.5 C7 13 12 18 12 18 C12 18 17 13 17 9.5 C17 7 15 5 12 5 Z' },
-  PAN: { bg: '#0284C7', fg: '#ffffff', short: 'PAN', motif: 'M12 7 A5 5 0 1 0 12 17 A5 5 0 1 0 12 7 M12 3 V5 M12 19 V21 M3 12 H5 M19 12 H21' },
-  IND: { bg: '#0369A1', fg: '#ffffff', short: 'MEDIA', motif: 'M5 7 H19 V17 H5 Z M8 10 H16 M8 13 H13' },
-  ORMAS: { bg: '#0F766E', fg: '#ffffff', short: 'ORMAS', motif: 'M12 4 L19 8 V16 L12 20 L5 16 V8 Z' },
-  KAMPUS: { bg: '#334155', fg: '#ffffff', short: 'KAMPUS', motif: 'M12 5 L21 10 L12 15 L3 10 Z M6 12 V17 C6 18 9 19 12 19 C15 19 18 18 18 17 V12' },
+  PDIP: { bg: '#DC2626', fg: '#ffffff', short: 'PDI-P', full: 'PDI Perjuangan (No. 3)', logo: 'pdip.png' },
+  PKB: { bg: '#15803D', fg: '#ffffff', short: 'PKB', full: 'Partai Kebangkitan Bangsa (No. 1)', logo: 'pkb.png' },
+  GERINDRA: { bg: '#B45309', fg: '#ffffff', short: 'GERINDRA', full: 'Partai Gerindra (No. 2)', logo: 'gerindra.png' },
+  PKS: { bg: '#EA580C', fg: '#ffffff', short: 'PKS', full: 'Partai Keadilan Sejahtera (No. 8)', logo: 'pks.png' },
+  GOLKAR: { bg: '#CA8A04', fg: '#111827', short: 'GOLKAR', full: 'Partai Golkar (No. 4)', logo: 'golkar.png' },
+  NASDEM: { bg: '#1E3A8A', fg: '#FACC15', short: 'NASDEM', full: 'Partai NasDem (No. 5)', logo: 'nasdem.png' },
+  DEMOKRAT: { bg: '#2563EB', fg: '#ffffff', short: 'DEMOKRAT', full: 'Partai Demokrat (No. 14)', logo: 'demokrat.png' },
+  PSI: { bg: '#E11D48', fg: '#ffffff', short: 'PSI', full: 'Partai Solidaritas Indonesia (No. 15)', logo: 'psi.png' },
+  PAN: { bg: '#0284C7', fg: '#ffffff', short: 'PAN', full: 'Partai Amanat Nasional (No. 12)', logo: 'pan.png' },
+  IND: { bg: '#0369A1', fg: '#ffffff', short: 'MEDIA', full: 'Media / Independen', motif: 'M5 7 H19 V17 H5 Z M8 10 H16 M8 13 H13' },
+  ORMAS: { bg: '#0F766E', fg: '#ffffff', short: 'ORMAS', full: 'Ormas / Tokoh Masyarakat', motif: 'M12 4 L19 8 V16 L12 20 L5 16 V8 Z' },
+  KAMPUS: { bg: '#334155', fg: '#ffffff', short: 'KAMPUS', full: 'Akademisi / Kampus', motif: 'M12 5 L21 10 L12 15 L3 10 Z M6 12 V17 C6 18 9 19 12 19 C15 19 18 18 18 17 V12' },
 };
 
-export function renderPartyLogo(partyCode = 'IND', size = 26) {
-  const m = PARTY_META[partyCode] || PARTY_META.IND;
-  return `<span class="party-emblem" title="Afiliasi: ${m.short}" style="background:${m.bg};color:${m.fg};">
-    <svg width="${Math.round(size * 0.68)}" height="${Math.round(size * 0.68)}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+export function normalizePartyCode(input = 'IND') {
+  const raw = String(input || 'IND').toUpperCase().replace(/[^A-Z]/g, '');
+  if (raw.includes('PDIP') || raw.includes('PERJUANGAN')) return 'PDIP';
+  if (raw === 'PKB' || raw.includes('KEBANGKITAN')) return 'PKB';
+  if (raw.includes('GERINDRA')) return 'GERINDRA';
+  if (raw === 'PKS' || raw.includes('KEADILANSEJAHTERA')) return 'PKS';
+  if (raw.includes('GOLKAR')) return 'GOLKAR';
+  if (raw.includes('NASDEM')) return 'NASDEM';
+  if (raw.includes('DEMOKRAT')) return 'DEMOKRAT';
+  if (raw === 'PSI' || raw.includes('SOLIDARITAS')) return 'PSI';
+  if (raw === 'PAN' || raw.includes('AMANATNASIONAL')) return 'PAN';
+  if (raw === 'ORMAS') return 'ORMAS';
+  if (raw === 'KAMPUS') return 'KAMPUS';
+  return 'IND';
+}
+
+export function renderPartyLogo(partyCode = 'IND', size = 28) {
+  const code = normalizePartyCode(partyCode);
+  const m = PARTY_META[code] || PARTY_META.IND;
+  if (m.logo) {
+    return `<span class="party-emblem party-emblem-official" title="${m.full}" style="--party-accent:${m.bg};">
+      <span class="party-logo-frame" style="width:${size}px;height:${size}px;">
+        <img src="./logos/${m.logo}" alt="Logo ${m.short}" class="party-logo-img" loading="lazy" />
+      </span>
+      <span class="party-emblem-txt">${m.short}</span>
+    </span>`;
+  }
+  return `<span class="party-emblem" title="Afiliasi: ${m.full}" style="background:${m.bg};color:${m.fg};">
+    <svg width="${Math.round(size * 0.62)}" height="${Math.round(size * 0.62)}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="${m.motif}" fill="currentColor" fill-opacity="0.22" />
     </svg>
     <span>${m.short}</span>
+  </span>`;
+}
+
+export function renderPartyIcon(partyCode = 'IND', size = 22) {
+  const code = normalizePartyCode(partyCode);
+  const m = PARTY_META[code] || PARTY_META.IND;
+  if (!m.logo) return '';
+  return `<span class="party-logo-frame party-icon-chip" title="${m.full}" style="width:${size}px;height:${size}px;">
+    <img src="./logos/${m.logo}" alt="Logo ${m.short}" class="party-logo-img" loading="lazy" />
   </span>`;
 }
 
